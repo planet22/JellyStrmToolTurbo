@@ -101,7 +101,7 @@ namespace Jellyfin.Plugin.StrmToolTurbo
         /// </summary>
         protected async Task<int> ProcessStrmItemsAsync(
             List<BaseItem> items,
-            Func<BaseItem, CancellationToken, Task> processItemAsync,
+            Func<BaseItem, CancellationToken, Task<bool>> processItemAsync,
             IProgress<double> progress,
             CancellationToken cancellationToken)
         {
@@ -118,11 +118,30 @@ namespace Jellyfin.Plugin.StrmToolTurbo
                         return;
                     }
 
-                    await processItemAsync(item, cancellationToken).ConfigureAwait(false);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Error processing {Name} ({Path})", item.Name, item.Path);
+                    bool probed = false;
+                    try
+                    {
+                        probed = await processItemAsync(item, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "Error processing {Name} ({Path})", item.Name, item.Path);
+                    }
+
+                    // Pace the release of this slot so a run of fast probes can't blow through
+                    // RefreshDelayMs and hammer the remote server (see OnStrmFileDetected, which
+                    // applies the same delay for the auto-extract path). Cache hits are cheap local
+                    // reads, not remote requests, so they skip the delay and run at full speed.
+                    if (probed && _config.RefreshDelayMs > 0 && !cancellationToken.IsCancellationRequested)
+                    {
+                        try
+                        {
+                            await Task.Delay(_config.RefreshDelayMs, cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                        }
+                    }
                 }
                 finally
                 {
@@ -359,8 +378,8 @@ namespace Jellyfin.Plugin.StrmToolTurbo
         /// <summary>
         /// Core processing logic: load media streams from cache, or probe for them.
         /// </summary>
-        private async Task<(List<MediaStream> before, List<MediaStream> after)> ProcessItemCoreAsync(
-            BaseItem item, 
+        private async Task<(List<MediaStream> before, List<MediaStream> after, bool probed)> ProcessItemCoreAsync(
+            BaseItem item,
             string logPrefix,
             CancellationToken cancellationToken)
         {
@@ -377,15 +396,16 @@ namespace Jellyfin.Plugin.StrmToolTurbo
             }
 
             var afterStreams = _mediaInfoService.GetItemMediaStreams(item);
-            return (beforeStreams, afterStreams);
+            return (beforeStreams, afterStreams, !loadedFromCache);
         }
 
-        private async Task ProcessSingleItemAsync(BaseItem item, CancellationToken cancellationToken)
+        /// <returns>Whether this item required a real probe (false if served from cache).</returns>
+        private async Task<bool> ProcessSingleItemAsync(BaseItem item, CancellationToken cancellationToken)
         {
             _logger.LogDebug("Processing {Name}", item.Name);
 
-            var (beforeStreams, afterStreams) = await ProcessItemCoreAsync(
-                item, 
+            var (beforeStreams, afterStreams, probed) = await ProcessItemCoreAsync(
+                item,
                 "StrmToolTurbo",
                 cancellationToken).ConfigureAwait(false);
 
@@ -405,6 +425,8 @@ namespace Jellyfin.Plugin.StrmToolTurbo
             {
                 _logger.LogWarning("{Name} may still lack media stream info", item.Name);
             }
+
+            return probed;
         }
 
         public async Task ExtractSingleItemAsync(BaseItem item, CancellationToken cancellationToken)
@@ -430,9 +452,9 @@ namespace Jellyfin.Plugin.StrmToolTurbo
                 }
 
                 // Use the shared helper to handle caching and probing
-                var (_, afterStreams) = await ProcessItemCoreAsync(
-                    item, 
-                    "Auto-extract", 
+                var (_, afterStreams, _) = await ProcessItemCoreAsync(
+                    item,
+                    "Auto-extract",
                     cancellationToken).ConfigureAwait(false);
 
                 _logger.LogInformation(

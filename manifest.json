@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "Fixed RefreshDelayMs not applying to the scheduled/manual extraction task (only auto-extract respected it), and made the delay skip cache hits so only real probes are paced. Raised the max configurable refresh delay to 30 seconds.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/planet22/JellyStrmToolTurbo/releases/download/v1.0.1.0/strmtoolturbo_1.0.1.0.zip",
+        "checksum": "2d9f49c9256f2a23cc6d202d33828511",
+        "timestamp": "2026-09-27T00:00:00.0000000Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Initial release. Automatic media info extraction for strm files, with caching, concurrency control, and force-refresh options.",
         "targetAbi": "12.0.0.0",
