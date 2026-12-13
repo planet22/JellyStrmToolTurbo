@@ -14,6 +14,8 @@ Jellyfin plugin for extracting media technical information (codec, resolution, s
 
 > **Recommended companion**: If you also need to batch-generate strm files from OpenList/Alist, check out the original author's project: [openlist-strm](https://github.com/jinlin-teck/openlist-strm) — a lightweight service with WebUI that generates .strm files from OpenList/Alist directories. Combined with this plugin, you can play strm media files perfectly on Jellyfin.
 
+> **Companion plugin**: [JellyStrmTurbo](https://github.com/planet22/JellyStrmTurbo) marks remote strm sources as Direct Play (and can disable transcoding) so clients open the URL themselves instead of streaming through the Jellyfin server. This plugin supplies the codec and container info that Direct Play needs, so the two work well together.
+
 ## Core Features
 
 1. **Early Media Information Extraction**: Immediately requests and obtains media technical information (audio/video codec, resolution, subtitles, etc.) from remote servers after strm files are added to the library
