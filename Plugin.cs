@@ -50,6 +50,7 @@ namespace Jellyfin.Plugin.StrmToolTurbo
                 _logger.LogInformation("  ForceRefreshIgnoreCache: {Value}", config.ForceRefreshIgnoreCache);
                 _logger.LogInformation("  MetadataRestoreTimeoutMinutes: {Value}", config.MetadataRestoreTimeoutMinutes);
                 _logger.LogInformation("  ImportExistingCacheWhenMissing: {Value}", config.ImportExistingCacheWhenMissing);
+                _logger.LogInformation("  RestrictToSelectedLibraries: {Value} ({Count} selected)", config.RestrictToSelectedLibraries, config.SelectedLibraryIds?.Count ?? 0);
             }
             catch (Exception ex)
             {

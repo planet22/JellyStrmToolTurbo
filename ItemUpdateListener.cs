@@ -112,7 +112,8 @@ namespace Jellyfin.Plugin.StrmToolTurbo
                 RefreshConfig();
 
                 // Check whether this is a strm file
-                if (!StrmMediaInfoService.IsStrmFile(e.Item.Path))
+                if (!StrmMediaInfoService.IsStrmFile(e.Item.Path)
+                    || !StrmMediaInfoService.IsPathInSelectedLibraries(_libraryManager, e.Item.Path))
                 {
                     return;
                 }

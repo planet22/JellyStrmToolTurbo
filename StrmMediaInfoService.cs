@@ -154,16 +154,69 @@ namespace Jellyfin.Plugin.StrmToolTurbo
         }
 
         /// <summary>
+        /// Gets the root folder paths of the libraries that should be processed, honouring the
+        /// "restrict to selected libraries" setting.
+        /// </summary>
+        public List<string> GetAllowedLocations() => GetAllowedLocations(_libraryManager);
+
+        public static List<string> GetAllowedLocations(ILibraryManager libraryManager)
+        {
+            var config = Plugin.Instance?.Configuration;
+            var folders = libraryManager.GetVirtualFolders().AsEnumerable();
+
+            if (config != null && config.RestrictToSelectedLibraries)
+            {
+                var selected = new HashSet<string>(
+                    (config.SelectedLibraryIds ?? new List<string>()).Select(NormalizeId),
+                    StringComparer.OrdinalIgnoreCase);
+                folders = folders.Where(vf => selected.Contains(NormalizeId(vf.ItemId)));
+            }
+
+            return folders.SelectMany(vf => vf.Locations).Distinct().ToList();
+        }
+
+        /// <summary>
+        /// Whether a path belongs to a library that should be processed.
+        /// </summary>
+        public bool IsPathInSelectedLibraries(string path) => IsPathInSelectedLibraries(_libraryManager, path);
+
+        public static bool IsPathInSelectedLibraries(ILibraryManager libraryManager, string path)
+        {
+            var config = Plugin.Instance?.Configuration;
+            if (config == null || !config.RestrictToSelectedLibraries)
+            {
+                return true;
+            }
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            foreach (var location in GetAllowedLocations(libraryManager))
+            {
+                var root = location.TrimEnd('/', '\\');
+                if (path.Length > root.Length
+                    && path.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                    && (path[root.Length] == '/' || path[root.Length] == '\\'))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string NormalizeId(string id) => (id ?? string.Empty).Replace("-", string.Empty);
+
+        /// <summary>
         /// Gets all strm files in the library (de-duplicated).
         /// </summary>
         /// <param name="cancellationToken">Cancellation token.</param>
         /// <returns>The library items for all strm files; never null.</returns>
         public List<BaseItem> GetAllStrmItems(CancellationToken cancellationToken)
         {
-            var rootFolders = _libraryManager.GetVirtualFolders()
-                .SelectMany(vf => vf.Locations)
-                .Distinct()
-                .ToList();
+            var rootFolders = GetAllowedLocations();
 
             var strmItems = new List<BaseItem>();
             foreach (var rootFolder in rootFolders)

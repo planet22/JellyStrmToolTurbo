@@ -268,6 +268,12 @@ namespace Jellyfin.Plugin.StrmToolTurbo
                 return;
             }
 
+            if (!_mediaInfoService.IsPathInSelectedLibraries(item.Path))
+            {
+                _logger.LogDebug("{Name} is not in a selected library, skipping", fileName);
+                return;
+            }
+
             _ = Task.Run(async () =>
             {
                 try

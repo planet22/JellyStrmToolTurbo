@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using MediaBrowser.Model.Plugins;
 
 namespace Jellyfin.Plugin.StrmToolTurbo
@@ -56,5 +57,17 @@ namespace Jellyfin.Plugin.StrmToolTurbo
         /// database when that item data is missing, instead of only restoring the media streams.
         /// </summary>
         public bool ImportExistingCacheWhenMissing { get; set; } = false;
+
+        /// <summary>
+        /// When true, only libraries listed in <see cref="SelectedLibraryIds"/> are processed;
+        /// all other libraries are skipped. When false (default), every library is processed.
+        /// </summary>
+        public bool RestrictToSelectedLibraries { get; set; } = false;
+
+        /// <summary>
+        /// Jellyfin library (virtual folder) item IDs to process when
+        /// <see cref="RestrictToSelectedLibraries"/> is enabled.
+        /// </summary>
+        public List<string> SelectedLibraryIds { get; set; } = new List<string>();
     }
 }

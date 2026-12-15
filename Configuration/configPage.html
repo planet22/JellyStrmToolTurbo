@@ -206,6 +206,23 @@
                                 </div>
                             </section>
 
+                            <!-- ===== Libraries ===== -->
+                            <section class="st-page" id="SectionLibraries" style="display:none;">
+                                <div class="st-card">
+                                    <div class="st-card-head"><h2 id="lblLibrariesHead">Libraries</h2></div>
+                                    <div class="st-field-row">
+                                        <div class="st-field-copy">
+                                            <span class="lbl" id="lblRestrictToSelectedLibraries">Only process selected libraries</span>
+                                            <div class="hint" id="descRestrictToSelectedLibraries">When enabled, strm files in libraries that are not ticked below are skipped by both the scheduled task and automatic extraction. When disabled, all libraries are processed.</div>
+                                        </div>
+                                        <label class="st-switch"><input type="checkbox" id="chkRestrictToSelectedLibraries" /><span class="track"></span></label>
+                                    </div>
+                                    <div class="st-field-row" style="display:block;">
+                                        <div id="LibraryList"></div>
+                                    </div>
+                                </div>
+                            </section>
+
                             <!-- ===== Concurrency ===== -->
                             <section class="st-page" id="SectionConcurrency" style="display:none;">
                                 <div class="st-card">
@@ -278,6 +295,9 @@
                 'StrmTool.DescMetadataRestoreTimeout': 'Maximum time to wait for metadata restoration when strm file size is reset (1-30 minutes)',
                 'StrmTool.LblImportExistingCacheWhenMissing': 'Import existing cache when data missing from Jellyfin',
                 'StrmTool.DescImportExistingCacheWhenMissing': "When enabled, if a cache file exists for a strm file but Jellyfin has no media info for it, the cached size, runtime and container are imported into Jellyfin's database to match the cache",
+                'StrmTool.LblRestrictToSelectedLibraries': 'Only process selected libraries',
+                'StrmTool.DescRestrictToSelectedLibraries': 'When enabled, strm files in libraries that are not ticked below are skipped by both the scheduled task and automatic extraction. When disabled, all libraries are processed.',
+                'StrmTool.NoLibraries': 'No libraries found',
                 'StrmTool.BtnSave': 'Save',
                 'StrmTool.SettingsSaved': 'Settings saved successfully'
             },
@@ -300,6 +320,9 @@
                 'StrmTool.DescMetadataRestoreTimeout': '当 strm 文件大小被重置时，等待元数据恢复的最大时间（1-30分钟）',
                 'StrmTool.LblImportExistingCacheWhenMissing': '在 Jellyfin 缺失数据时导入现有缓存',
                 'StrmTool.DescImportExistingCacheWhenMissing': '启用后，如果某个 strm 文件存在缓存文件但 Jellyfin 中没有其媒体信息，会将缓存中的大小、时长和容器信息导入 Jellyfin 数据库，使其与缓存保持一致',
+                'StrmTool.LblRestrictToSelectedLibraries': '仅处理所选媒体库',
+                'StrmTool.DescRestrictToSelectedLibraries': '启用后，未勾选的媒体库中的 strm 文件会被计划任务和自动提取跳过。禁用时处理所有媒体库。',
+                'StrmTool.NoLibraries': '未找到媒体库',
                 'StrmTool.BtnSave': '保存',
                 'StrmTool.SettingsSaved': '设置已保存'
             }
@@ -311,6 +334,8 @@
               icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8l6 4-6 4z"></path><rect x="3" y="4" width="18" height="16" rx="2.5"></rect></svg>' },
             { id: 'Cache', label: 'Cache', sub: 'Media info caching and metadata restore behavior.',
               icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"></ellipse><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6"></path><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>' },
+            { id: 'Libraries', label: 'Libraries', sub: 'Choose which libraries are processed; unselected libraries are skipped.',
+              icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>' },
             { id: 'Concurrency', label: 'Concurrency', sub: 'How many strm files are probed at the same time.',
               icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h13"/><circle cx="15" cy="6" r="2" fill="currentColor" stroke="none"/><circle cx="7" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="17" cy="18" r="2" fill="currentColor" stroke="none"/></svg>' },
             { id: 'ForceRefresh', label: 'Force Refresh', sub: 'Overrides for re-probing already extracted files.',
@@ -424,6 +449,8 @@
             document.getElementById('descMetadataRestoreTimeout').textContent = t('StrmTool.DescMetadataRestoreTimeout');
             document.getElementById('lblImportExistingCacheWhenMissing').textContent = t('StrmTool.LblImportExistingCacheWhenMissing');
             document.getElementById('descImportExistingCacheWhenMissing').textContent = t('StrmTool.DescImportExistingCacheWhenMissing');
+            document.getElementById('lblRestrictToSelectedLibraries').textContent = t('StrmTool.LblRestrictToSelectedLibraries');
+            document.getElementById('descRestrictToSelectedLibraries').textContent = t('StrmTool.DescRestrictToSelectedLibraries');
             document.getElementById('lblBtnSave').textContent = t('StrmTool.BtnSave');
         }
 
@@ -509,8 +536,32 @@
             });
         }
 
+        function normId(id) { return String(id || '').replace(/-/g, '').toLowerCase(); }
+
+        function renderLibraries(folders, selectedIds) {
+            var box = q('LibraryList');
+            var selected = (selectedIds || []).map(normId);
+            if (!folders.length) { box.textContent = t('StrmTool.NoLibraries'); return; }
+            box.innerHTML = folders.map(function(f) {
+                var checked = selected.indexOf(normId(f.ItemId)) >= 0 ? ' checked' : '';
+                var name = String(f.Name).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+                return '<label style="display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer;">' +
+                    '<input type="checkbox" class="chkLibrary" data-id="' + f.ItemId + '"' + checked + ' /> <span>' + name + '</span></label>';
+            }).join('');
+        }
+
+        function loadLibraries(selectedIds) {
+            return ApiClient.getJSON(ApiClient.getUrl('Library/VirtualFolders')).then(function(folders) {
+                renderLibraries(folders || [], selectedIds);
+            }).catch(function(err) {
+                console.error('[StrmToolTurbo] loadLibraries error:', err);
+            });
+        }
+
         function loadConfig() {
             ApiClient.getPluginConfiguration('6107fc8c-883a-4171-b70e-7590658706B9').then(function(config) {
+                document.getElementById('chkRestrictToSelectedLibraries').checked = config.RestrictToSelectedLibraries === true;
+                loadLibraries(config.SelectedLibraryIds);
                 document.getElementById('chkEnableAutoExtract').checked = config.EnableAutoExtract !== false;
                 document.getElementById('chkEnableMediaInfoCache').checked = config.EnableMediaInfoCache !== false;
                 document.getElementById('txtRefreshDelay').value = config.RefreshDelayMs ?? 1000;
@@ -535,7 +586,9 @@
                 ForceRefreshIgnoreExisting: document.getElementById('chkForceRefreshIgnoreExisting').checked,
                 ForceRefreshIgnoreCache: document.getElementById('chkForceRefreshIgnoreCache').checked,
                 MetadataRestoreTimeoutMinutes: Number.isNaN(metadataRestoreTimeoutInput) ? 5 : metadataRestoreTimeoutInput,
-                ImportExistingCacheWhenMissing: document.getElementById('chkImportExistingCacheWhenMissing').checked
+                ImportExistingCacheWhenMissing: document.getElementById('chkImportExistingCacheWhenMissing').checked,
+                RestrictToSelectedLibraries: document.getElementById('chkRestrictToSelectedLibraries').checked,
+                SelectedLibraryIds: Array.prototype.map.call(document.querySelectorAll('.chkLibrary:checked'), function(c) { return c.getAttribute('data-id'); })
             };
 
             ApiClient.updatePluginConfiguration('6107fc8c-883a-4171-b70e-7590658706B9', config).then(function() {
